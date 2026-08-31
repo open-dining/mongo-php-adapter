@@ -1216,6 +1216,36 @@ class MongoCollectionTest extends TestCase
         $this->assertSame('mongo-php-adapter.test', $index->getNamespace());
     }
 
+    /**
+     * @dataProvider legacyIndexNames
+     */
+    public function testCreateAndDeleteIndexPreserveLegacyGeneratedNames(array $keys, $expectedName)
+    {
+        $collection = $this->getCollection();
+        $collection->createIndex($keys);
+
+        $indexes = iterator_to_array($this->getCheckDatabase()->selectCollection('test')->listIndexes());
+        $this->assertSame($expectedName, $indexes[1]->getName());
+
+        $this->assertSame(
+            ['nIndexesWas' => 2, 'ok' => 1.0],
+            $collection->deleteIndex($keys)
+        );
+    }
+
+    public static function legacyIndexNames()
+    {
+        return [
+            'ascending' => [['restaurant' => 1], 'restaurant_1'],
+            'descending' => [['submit_time' => -1], 'submit_time_-1'],
+            'multiple keys' => [
+                ['restaurant' => 1, 'submit_time' => -1, 'fb_given' => 1],
+                'restaurant_1_submit_time_-1_fb_given_1',
+            ],
+            'dotted field' => [['card.digits' => 1], 'card.digits_1'],
+        ];
+    }
+
     public function testCreateIndexInvalid()
     {
         $this->expectException(\MongoException::class);

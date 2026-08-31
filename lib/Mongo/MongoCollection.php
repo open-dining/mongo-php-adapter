@@ -598,7 +598,11 @@ class MongoCollection
         }
 
         if (! isset($options['name'])) {
-            $options['name'] = \MongoDB\generate_index_name($keys);
+            $options['name'] = '';
+
+            foreach ($keys as $field => $type) {
+                $options['name'] .= ($options['name'] !== '' ? '_' : '') . $field . '_' . $type;
+            }
         }
 
         $indexes = iterator_to_array($this->collection->listIndexes());
@@ -678,7 +682,11 @@ class MongoCollection
                 $indexName .= '_1';
             }
         } elseif (is_array($keys)) {
-            $indexName = \MongoDB\generate_index_name($keys);
+            $indexName = '';
+
+            foreach ($keys as $field => $type) {
+                $indexName .= ($indexName !== '' ? '_' : '') . $field . '_' . $type;
+            }
         } else {
             throw new \InvalidArgumentException();
         }
